@@ -1,0 +1,176 @@
+\mode<presentation>
+
+\usetheme{default}
+\usecolortheme{default}
+
+% Typography: TeX Gyre Pagella serif font
+\usepackage{tgpagella}
+\usefonttheme{serif}
+
+% Graphics: TikZ for circular progress indicator
+\usepackage{tikz}
+\usetikzlibrary{calc}
+
+% Remove default navigation symbols
+\setbeamertemplate{navigation symbols}{}
+
+% Set background to white
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{background}{bg=white}
+
+% Frame title template
+\setbeamertemplate{frametitle}{
+\vskip0.4cm
+{\fontsize{22}{26}\selectfont\bfseries\insertframetitle}
+\vskip-0.15cm
+\textcolor{fgclr2}{\rule{0.97\textwidth}{0.25pt}}
+}
+
+% Color definitions
+\definecolor{titleclr}{RGB}{6,98,132}
+\definecolor{progressclr1}{RGB}{135,160,210}
+\definecolor{progressclr2}{RGB}{193,43,135}
+\definecolor{sectionpagebg}{RGB}{14,42,53}
+\definecolor{titlepagebg}{RGB}{14,42,53}
+
+\definecolor{fgclr1}{RGB}{14,42,53}
+\definecolor{fgclr2}{RGB}{9,30,38}
+
+% Set text colors
+\setbeamercolor{normal text}{fg=fgclr2}
+\setbeamercolor{structure}{fg=fgclr2}
+\setbeamercolor{frametitle}{bg=white, fg=fgclr1}
+
+% Title page template with TikZ overlay
+\setbeamertemplate{title page}{%
+    \begin{tikzpicture}[remember picture, overlay]
+        % Background fill
+        \fill[titlepagebg] (current page.south west) rectangle ([yshift=-6.2cm]current page.north east);
+
+        % Title and subtitle
+        \node[anchor=center, align=center, text width=0.8\paperwidth] (titleblock)
+        at ($(current page.center)+(0,2cm)$) {%%
+            {\fontsize{32}{38}\selectfont\bfseries\color{fgclr1}\inserttitle}\\[6pt]
+            \ifx\insertsubtitle\@empty\else
+            {\Large\color{fgclr1}\insertsubtitle}\\[8pt]
+            \fi
+            {\color{progressclr2}\rule{0.6\paperwidth}{1.5pt}}\\[14pt]\mbox{}%%
+        };
+
+        % Logo on left
+        \IfFileExists{\@logofile}{%
+            \node[anchor=west] at ($(current page.west)+(0.8cm,-3cm)$) {\includegraphics[height=2cm]{\@logofile}};%%
+        }{}
+
+        % Author and institute on right
+        \node[anchor=east, align=right, text width=0.35\paperwidth]
+        at ($(current page.east)+(-0.8cm,-3cm)$) {%%
+            {\Large\color{gray}\insertauthor}\\[4pt]
+            \ifx\insertinstitute\@empty\else{\large\color{gray}\insertinstitute}\\[6pt]\fi
+        };
+
+        % Date at bottom
+        \ifx\insertdate\@empty\else
+            \node[anchor=south, align=center]
+            at ($(current page.south)+(0,1cm)$) {\normalsize\color{gray}\insertdate};
+        \fi
+    \end{tikzpicture}%
+}
+
+% Section page template
+% Use \sectionsubtitle{text} before \frame{\sectionpage} to add a subtitle
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{section page}{parent=background}
+\newcommand{\sectionsubtitle}[1]{\def\@sectionsubtitle{#1}}
+\sectionsubtitle{}
+
+\setbeamertemplate{section page}{
+    \usebeamercolor[bg]{section page}%
+    \begin{tikzpicture}[remember picture, overlay]
+        \fill[sectionpagebg] (current page.south west) rectangle (current page.north east);
+    \end{tikzpicture}
+    \begin{centering}
+        \vskip2cm
+        {\Huge\bfseries\color{white}\insertsection}\par
+        \vskip0.8cm
+        \ifx\@sectionsubtitle\@empty\else
+            {\Large\color{gray!80}\@sectionsubtitle}\par
+            \global\let\@sectionsubtitle\@empty
+        \fi
+        \vfill
+    \end{centering}
+}
+
+% Footline with circular progress indicator
+% Hidden on title page and frames without titles
+\setbeamertemplate{footline}{
+    \ifnum\the\value{framenumber}=1
+    \else
+        \ifx\insertframetitle\empty
+        \else
+            \raisebox{0.5cm}[0pt][0pt]{
+                \hspace{0.4cm}
+                \begin{tikzpicture}[remember picture, overlay]
+                    \pgfmathtruncatemacro{\currentframe}{\the\value{framenumber}}
+                    \pgfmathtruncatemacro{\totalframes}{\inserttotalframenumber}
+                    \pgfmathtruncatemacro{\framecount}{\totalframes - 1}
+                    \pgfmathtruncatemacro{\progressframe}{\currentframe - 1}
+                    \ifnum\framecount>0
+                        \ifnum\progressframe>0
+                            \pgfmathsetmacro{\progress}{(\progressframe / \framecount) * 360}
+                        \else
+                            \pgfmathsetmacro{\progress}{0}
+                        \fi
+                    \else
+                        \pgfmathsetmacro{\progress}{0}
+                    \fi
+
+                    % Outer background circle (smaller radius)
+                    \fill[progressclr1!50] (0,0) circle (0.40cm);
+
+                    % Progress disc (filled sector) with proper arc calculation
+                    \ifnum\progressframe>0
+                        \pgfmathsetmacro{\largearc}{(\progress > 180) ? 1 : 0}
+                        \fill[progressclr2, opacity=0.8] (0,0) -- (90:0.40cm) arc[start angle=90, end angle={90-\progress}, radius=0.40cm] -- cycle;
+                    \fi
+
+                    % Inner white circle to hold the page number (fits two digits)
+                    \fill[white] (0,0) circle (0.24cm);
+
+                    % Page number text - smaller font
+                    \node[anchor=center, font=\scriptsize\bfseries] at (0,0) {\currentframe};
+                \end{tikzpicture}
+                \hspace{0.5cm}
+            }
+            \hspace*{\fill}
+        \fi
+    \fi
+}
+
+% Logo template (top-right corner)
+% Use \brandlogo{filename} to specify logo file (default: logo.png)
+\newcommand{\@logofile}{logo.png}
+\newcommand{\brandlogo}[1]{\renewcommand{\@logofile}{#1}}
+\setbeamertemplate{logo}{%
+    \ifnum\the\value{framenumber}=1
+    \else
+        \IfFileExists{\@logofile}{%
+            \begin{tikzpicture}[remember picture, overlay]
+                \node[anchor=north east, xshift=-0.15cm, yshift=-0.25cm] at (current page.north east) {%
+                    \includegraphics[height=0.8cm]{\@logofile}%
+                };
+            \end{tikzpicture}%
+        }{}%
+    \fi
+}
+
+% Itemize/enumerate styling
+\setbeamertemplate{itemize item}{\textbullet}
+\setbeamertemplate{itemize subitem}{\textendash}
+\setbeamercolor{itemize item}{fg=black}
+\setbeamercolor{itemize subitem}{fg=black}
+
+% Content margins
+\setbeamersize{text margin left=1cm, text margin right=1cm}
+
+\mode<all>
